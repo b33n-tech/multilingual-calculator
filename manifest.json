@@ -1,0 +1,20 @@
+{
+  "name": "Calculatrice Multilingue",
+  "short_name": "CalcLingua",
+  "description": "Pratiquez les chiffres et nombres dans 7 langues à travers une calculatrice interactive",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#111111",
+  "orientation": "portrait",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["education", "utilities"]
+}

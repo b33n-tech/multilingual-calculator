@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CalcLingua — Calculatrice Multilingue</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="logo.svg">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,600;1,8..60,300&display=swap" rel="stylesheet">
+
+<style>
+/* ─── Reset & Variables ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #ffffff;
+  --surface: #f5f5f3;
+  --border: #e0e0dc;
+  --text: #111111;
+  --text-secondary: #555550;
+  --accent: #111111;
+  --accent-light: #f0f0ee;
+  --btn-bg: #ffffff;
+  --btn-hover: #f5f5f3;
+  --btn-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.08);
+  --btn-shadow-active: 0 0 0 1px rgba(0,0,0,.15);
+  --op-bg: #111111;
+  --op-text: #ffffff;
+  --op-hover: #333333;
+  --correct: #1a6b3a;
+  --wrong: #8b1a1a;
+  --correct-bg: #e8f5ee;
+  --wrong-bg: #fbeaea;
+  --radius: 10px;
+  --font-main: 'Atkinson Hyperlegible', 'Arial', sans-serif;
+  --font-serif: 'Source Serif 4', 'Georgia', serif;
+  --transition: 150ms ease;
+  --header-h: 52px;
+  --mode-h: 44px;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-main);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* ─── Layout ─── */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+/* ─── Language Bar ─── */
+#lang-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border-bottom: 1.5px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+  height: var(--header-h);
+}
+#lang-bar::-webkit-scrollbar { display: none; }
+
+.lang-btn {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  background: var(--btn-bg);
+  font-family: var(--font-main);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+  line-height: 1;
+}
+.lang-btn:hover { background: var(--accent-light); color: var(--text); border-color: #bbb; }
+.lang-btn.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+/* ─── Mode Bar ─── */
+#mode-bar {
+  display: flex;
+  border-bottom: 1.5px solid var(--border);
+  flex-shrink: 0;
+  height: var(--mode-h);
+}
+.mode-btn {
+  flex: 1;
+  background: var(--bg);
+  border: none;
+  font-family: var(--font-main);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-bottom: 2.5px solid transparent;
+  transition: all var(--transition);
+}
+.mode-btn:hover { color: var(--text); }
+.mode-btn.active { color: var(--text); border-bottom-color: var(--text); }
+
+/* ─── Display ─── */
+#display-area {
+  flex-shrink: 0;
+  padding: 14px 16px 10px;
+  border-bottom: 1.5px solid var(--border);
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+#expr-line {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  color: var(--text-secondary);
+  min-height: 22px;
+  text-align: right;
+  word-break: break-word;
+  letter-spacing: .01em;
+  font-style: italic;
+}
+
+#main-display {
+  font-family: var(--font-main);
+  font-size: clamp(26px, 7vw, 38px);
+  font-weight: 700;
+  text-align: right;
+  line-height: 1.15;
+  word-break: break-word;
+  letter-spacing: -.01em;
+  min-height: 46px;
+}
+
+#feedback-line {
+  margin-top: 6px;
+  min-height: 26px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 3px 8px;
+  text-align: center;
+  transition: all var(--transition);
+}
+#feedback-line.correct { background: var(--correct-bg); color: var(--correct); }
+#feedback-line.wrong   { background: var(--wrong-bg);   color: var(--wrong);   }
+
+/* ─── Quiz Area ─── */
+#quiz-area {
+  flex-shrink: 0;
+  padding: 10px 16px 6px;
+  border-bottom: 1.5px solid var(--border);
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+}
+#quiz-area.visible { display: flex; }
+
+#quiz-question {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: -.01em;
+}
+#quiz-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+  font-style: italic;
+}
+#quiz-input-display {
+  font-family: var(--font-main);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  min-height: 28px;
+  letter-spacing: .02em;
+  color: var(--text);
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 3px;
+}
+
+/* ─── Score Bar ─── */
+#score-bar {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+#score-bar.visible { display: flex; }
+#score-correct { color: var(--correct); }
+#score-wrong   { color: var(--wrong); }
+.score-sep { color: var(--border); }
+#next-btn {
+  margin-left: auto;
+  padding: 4px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--btn-bg);
+  font-family: var(--font-main);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  transition: all var(--transition);
+}
+#next-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* ─── Keypad ─── */
+#keypad {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 8px;
+  overflow: hidden;
+}
+
+.key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--btn-bg);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  box-shadow: var(--btn-shadow);
+  transition: all var(--transition);
+  user-select: none;
+  -webkit-user-select: none;
+  padding: 4px 2px;
+  overflow: hidden;
+  position: relative;
+}
+.key:hover  { background: var(--btn-hover); border-color: #bbb; }
+.key:active, .key.pressed {
+  transform: scale(.95);
+  box-shadow: var(--btn-shadow-active);
+  background: var(--accent-light);
+}
+
+.key-number {
+  font-size: 10px;
+  color: var(--text-secondary);
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 1px;
+}
+.key-word {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(10px, 2.5vw, 14px);
+  color: var(--text);
+  text-align: center;
+  line-height: 1.15;
+  word-break: break-word;
+  hyphens: auto;
+}
+.key-romanized {
+  font-size: 9px;
+  color: var(--text-secondary);
+  font-style: italic;
+  text-align: center;
+  line-height: 1.1;
+  word-break: break-word;
+}
+
+/* Operator keys */
+.key.op {
+  background: var(--op-bg);
+  border-color: var(--op-bg);
+  color: var(--op-text);
+}
+.key.op .key-word { color: var(--op-text); }
+.key.op .key-number { color: rgba(255,255,255,.5); }
+.key.op .key-romanized { color: rgba(255,255,255,.5); }
+.key.op:hover { background: var(--op-hover); border-color: var(--op-hover); }
+.key.op:active, .key.op.pressed {
+  background: #444; border-color: #444;
+}
+
+/* Special keys */
+.key.special {
+  background: var(--surface);
+  border-color: var(--border);
+}
+.key.special .key-word { font-family: var(--font-main); font-size: 12px; font-weight: 700; color: var(--text); }
+.key.equals {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.key.equals .key-word { color: #fff; font-family: var(--font-main); font-size: 16px; }
+.key.equals:hover { background: #333; border-color: #333; }
+
+/* ─── Ripple ─── */
+@keyframes ripple {
+  from { opacity: .3; transform: scale(0); }
+  to   { opacity: 0;  transform: scale(3); }
+}
+.ripple-el {
+  position: absolute;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: ripple 400ms ease-out forwards;
+  pointer-events: none;
+}
+
+/* ─── Animations ─── */
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-in { animation: fadeSlideIn 250ms ease forwards; }
+
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20%,60%  { transform: translateX(-6px); }
+  40%,80%  { transform: translateX(6px); }
+}
+.shake { animation: shake 350ms ease; }
+
+/* ─── Responsive ─── */
+@media (max-height: 680px) {
+  #keypad { gap: 4px; padding: 6px; }
+  #display-area { min-height: 90px; padding: 10px 14px 8px; }
+  .key-word { font-size: 11px; }
+}
+@media (min-width: 400px) {
+  .key-word { font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Language Bar -->
+  <div id="lang-bar" role="navigation" aria-label="Sélection de la langue"></div>
+
+  <!-- Mode Bar -->
+  <div id="mode-bar" role="tablist">
+    <button class="mode-btn active" id="mode-calc" role="tab" aria-selected="true">🖩 Calculatrice</button>
+    <button class="mode-btn" id="mode-quiz1" role="tab" aria-selected="false">? Réponse en mots</button>
+    <button class="mode-btn" id="mode-quiz2" role="tab" aria-selected="false">? Calcul en mots</button>
+  </div>
+
+  <!-- Display -->
+  <div id="display-area" aria-live="polite">
+    <div id="expr-line"></div>
+    <div id="main-display">zéro</div>
+    <div id="feedback-line"></div>
+  </div>
+
+  <!-- Quiz specific area -->
+  <div id="quiz-area" aria-live="polite">
+    <div id="quiz-question"></div>
+    <div id="quiz-hint"></div>
+    <div id="quiz-input-display">…</div>
+  </div>
+
+  <!-- Score bar -->
+  <div id="score-bar">
+    <span>✓ <span id="score-correct">0</span></span>
+    <span class="score-sep">|</span>
+    <span>✗ <span id="score-wrong">0</span></span>
+    <button id="next-btn">Suivant →</button>
+  </div>
+
+  <!-- Keypad -->
+  <div id="keypad" role="grid" aria-label="Clavier"></div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA — Numbers 0–1000 in 7 languages
+// ═══════════════════════════════════════════════
+
+const LANGS = {
+  fr: {
+    label: 'FR',
+    name: 'Français',
+    romanized: false,
+    ops: { '+': 'plus', '-': 'moins', '×': 'fois', '÷': 'divisé par' },
+    words: (() => {
+      const u = ['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf',
+                 'dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'];
+      const t = ['','','vingt','trente','quarante','cinquante','soixante','soixante','quatre-vingts','quatre-vingt'];
+      const w = {};
+      for (let i=0;i<=19;i++) w[i]=u[i];
+      for (let i=20;i<=69;i++){
+        const d=Math.floor(i/10), r=i%10;
+        w[i]=r===0?t[d]:r===1?t[d]+'-et-un':t[d]+'-'+u[r];
+      }
+      // 70-79
+      for (let i=70;i<=79;i++) w[i]='soixante-'+(i===71?'et-onze':u[i-60]);
+      // 80-89
+      w[80]='quatre-vingts';
+      for (let i=81;i<=89;i++) w[i]='quatre-vingt-'+u[i-80];
+      // 90-99
+      for (let i=90;i<=99;i++) w[i]='quatre-vingt-'+u[i-80];
+      // 100-999
+      for (let i=100;i<=999;i++){
+        const c=Math.floor(i/100), r=i%100;
+        const cp=c>1?u[c]+' ':'' ;
+        const cs=r===0&&c>1?'cents':r===0?'cent':'cent';
+        w[i]=r===0?(c===1?'cent':u[c]+' cents'):(cp+'cent '+(w[r]||''));
+      }
+      w[1000]='mille';
+      return w;
+    })()
+  },
+
+  en: {
+    label: 'EN',
+    name: 'English',
+    romanized: false,
+    ops: { '+': 'plus', '-': 'minus', '×': 'times', '÷': 'divided by' },
+    words: (() => {
+      const u = ['zero','one','two','three','four','five','six','seven','eight','nine',
+                 'ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+      const t = ['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+      const w = {};
+      for (let i=0;i<=19;i++) w[i]=u[i];
+      for (let i=20;i<=99;i++){
+        const d=Math.floor(i/10),r=i%10;
+        w[i]=r===0?t[d]:t[d]+'-'+u[r];
+      }
+      for (let i=100;i<=999;i++){
+        const c=Math.floor(i/100),r=i%100;
+        w[i]=u[c]+' hundred'+(r?(' '+w[r]):'');
+      }
+      w[1000]='one thousand';
+      return w;
+    })()
+  },
+
+  es: {
+    label: 'ES',
+    name: 'Español',
+    romanized: false,
+    ops: { '+': 'más', '-': 'menos', '×': 'por', '÷': 'entre' },
+    words: (() => {
+      const u=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve',
+               'diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve',
+               'veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+      const t=['','','veinte','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'];
+      const w={};
+      for(let i=0;i<=29;i++) w[i]=u[i];
+      for(let i=30;i<=99;i++){const d=Math.floor(i/10),r=i%10;w[i]=r===0?t[d]:t[d]+' y '+(u[r]||'');}
+      const cents=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+      for(let i=100;i<=999;i++){
+        const c=Math.floor(i/100),r=i%100;
+        w[i]=i===100?'cien':cents[c]+(r?' '+w[r]:'');
+      }
+      w[1000]='mil';
+      return w;
+    })()
+  },
+
+  it: {
+    label: 'IT',
+    name: 'Italiano',
+    romanized: false,
+    ops: { '+': 'più', '-': 'meno', '×': 'per', '÷': 'diviso' },
+    words: (() => {
+      const u=['zero','uno','due','tre','quattro','cinque','sei','sette','otto','nove',
+               'dieci','undici','dodici','tredici','quattordici','quindici','sedici','diciassette','diciotto','diciannove'];
+      const t=['','','venti','trenta','quaranta','cinquanta','sessanta','settanta','ottanta','novanta'];
+      const w={};
+      for(let i=0;i<=19;i++) w[i]=u[i];
+      for(let i=20;i<=99;i++){
+        const d=Math.floor(i/10),r=i%10;
+        let base=t[d];
+        // drop final vowel before 1 or 8
+        if(r===1||r===8) base=base.slice(0,-1);
+        w[i]=r===0?t[d]:base+u[r];
+      }
+      for(let i=100;i<=999;i++){
+        const c=Math.floor(i/100),r=i%100;
+        const cp=c===1?'cento':u[c]+'cento';
+        w[i]=cp+(r?w[r]:'');
+      }
+      w[1000]='mille';
+      return w;
+    })()
+  },
+
+  fa: {
+    label: 'فا',
+    name: 'فارسی',
+    romanized: true,
+    ops: { '+': 'به علاوه', '-': 'منها', '×': 'ضربدر', '÷': 'تقسیم بر' },
+    opsRoman: { '+': 'be-alāve', '-': 'menhā', '×': 'zarb-dar', '÷': 'taqsim-bar' },
+    wordsNative: {
+      0:'صفر',1:'یک',2:'دو',3:'سه',4:'چهار',5:'پنج',6:'شش',7:'هفت',8:'هشت',9:'نه',
+      10:'ده',11:'یازده',12:'دوازده',13:'سیزده',14:'چهارده',15:'پانزده',16:'شانزده',17:'هفده',18:'هجده',19:'نوزده',
+      20:'بیست',30:'سی',40:'چهل',50:'پنجاه',60:'شصت',70:'هفتاد',80:'هشتاد',90:'نود',
+      100:'صد',200:'دویست',300:'سیصد',400:'چهارصد',500:'پانصد',600:'ششصد',700:'هفتصد',800:'هشتصد',900:'نهصد',
+      1000:'هزار'
+    },
+    wordsRoman: {
+      0:'sefr',1:'yek',2:'do',3:'se',4:'chahār',5:'panj',6:'shesh',7:'haft',8:'hasht',9:'noh',
+      10:'dah',11:'yāzdah',12:'davāzdah',13:'sizdah',14:'chahārdah',15:'pānzdah',16:'shānzdah',17:'hevdah',18:'hijdah',19:'nuzdah',
+      20:'bist',30:'si',40:'chehel',50:'panjāh',60:'shast',70:'haftād',80:'hashtād',90:'navad',
+      100:'sad',200:'divist',300:'sisad',400:'chahārsad',500:'pānsad',600:'sheshsad',700:'haftsad',800:'hashtsad',900:'nohsad',
+      1000:'hezār'
+    },
+    words: {},
+    _build() {
+      const n=this.wordsNative, r=this.wordsRoman;
+      for(let i=0;i<=1000;i++){
+        if(n[i]!==undefined){this.words[i]={native:n[i],roman:r[i]};continue;}
+        const parts_n=[], parts_r=[];
+        if(i>=100){const c=Math.floor(i/100)*100;parts_n.push(n[c]);parts_r.push(r[c]);}
+        const rem=i%100;
+        if(rem>=20){const t=Math.floor(rem/10)*10;parts_n.push(n[t]);parts_r.push(r[t]);}
+        const unit=i%10;
+        if(unit>0&&rem!==unit&&rem>0&&rem<10){parts_n.push(n[rem]);parts_r.push(r[rem]);}
+        else if(unit>0&&(rem<10||(rem>=20&&unit>0))){parts_n.push(n[unit]);parts_r.push(r[unit]);}
+        if(parts_n.length) this.words[i]={native:parts_n.join(' و '),roman:parts_r.join('-o-')};
+      }
+    }
+  },
+
+  dari: {
+    label: 'دری',
+    name: 'دری',
+    romanized: true,
+    ops: { '+': 'به علاوه', '-': 'منها', '×': 'ضرب', '÷': 'تقسیم' },
+    opsRoman: { '+': 'be-alāwa', '-': 'menhā', '×': 'zarb', '÷': 'taqsim' },
+    wordsNative: {
+      0:'صفر',1:'یک',2:'دو',3:'سه',4:'چار',5:'پنج',6:'شش',7:'هفت',8:'هشت',9:'نه',
+      10:'ده',11:'یازده',12:'دوازده',13:'سیزده',14:'چارده',15:'پانزده',16:'شانزده',17:'هفده',18:'هجده',19:'نزده',
+      20:'بیست',30:'سی',40:'چهل',50:'پنجاه',60:'شصت',70:'هفتاد',80:'هشتاد',90:'نود',
+      100:'صد',200:'دوصد',300:'سه صد',400:'چارصد',500:'پنج صد',600:'شش صد',700:'هفت صد',800:'هشت صد',900:'نه صد',
+      1000:'هزار'
+    },
+    wordsRoman: {
+      0:'sefr',1:'yak',2:'du',3:'se',4:'chār',5:'panj',6:'shash',7:'haft',8:'hasht',9:'nah',
+      10:'dah',11:'yāzdah',12:'davāzdah',13:'sizdah',14:'chārdah',15:'pānzdah',16:'shānzdah',17:'hafdah',18:'hijdah',19:'nazdah',
+      20:'bist',30:'si',40:'chihil',50:'panjāh',60:'shast',70:'haftād',80:'hashtād',90:'navad',
+      100:'sad',200:'du-sad',300:'se-sad',400:'chār-sad',500:'panj-sad',600:'shash-sad',700:'haft-sad',800:'hasht-sad',900:'nah-sad',
+      1000:'hazār'
+    },
+    words: {},
+    _build() {
+      const n=this.wordsNative, r=this.wordsRoman;
+      for(let i=0;i<=1000;i++){
+        if(n[i]!==undefined){this.words[i]={native:n[i],roman:r[i]};continue;}
+        const parts_n=[], parts_r=[];
+        if(i>=100){const c=Math.floor(i/100)*100;parts_n.push(n[c]);parts_r.push(r[c]);}
+        const rem=i%100;
+        if(rem>=20){const t=Math.floor(rem/10)*10;parts_n.push(n[t]);parts_r.push(r[t]);}
+        const unit=i%10;
+        if(unit>0&&rem>=20){parts_n.push(n[unit]);parts_r.push(r[unit]);}
+        else if(rem>0&&rem<20&&n[rem]){parts_n.push(n[rem]);parts_r.push(r[rem]);}
+        if(parts_n.length) this.words[i]={native:parts_n.join(' و '),roman:parts_r.join('-o-')};
+      }
+    }
+  },
+
+  zh: {
+    label: '中',
+    name: '普通话',
+    romanized: true,
+    ops: { '+': '加', '-': '减', '×': '乘以', '÷': '除以' },
+    opsRoman: { '+': 'jiā', '-': 'jiǎn', '×': 'chéngyǐ', '÷': 'chúyǐ' },
+    wordsNative: {
+      0:'零',1:'一',2:'二',3:'三',4:'四',5:'五',6:'六',7:'七',8:'八',9:'九',
+      10:'十',11:'十一',12:'十二',13:'十三',14:'十四',15:'十五',16:'十六',17:'十七',18:'十八',19:'十九',
+      20:'二十',21:'二十一',22:'二十二',23:'二十三',24:'二十四',25:'二十五',26:'二十六',27:'二十七',28:'二十八',29:'二十九',
+      30:'三十',40:'四十',50:'五十',60:'六十',70:'七十',80:'八十',90:'九十',
+      100:'一百',200:'二百',300:'三百',400:'四百',500:'五百',600:'六百',700:'七百',800:'八百',900:'九百',
+      1000:'一千'
+    },
+    wordsRoman: {
+      0:'líng',1:'yī',2:'èr',3:'sān',4:'sì',5:'wǔ',6:'liù',7:'qī',8:'bā',9:'jiǔ',
+      10:'shí',11:'shíyī',12:'shíèr',13:'shísān',14:'shísì',15:'shíwǔ',16:'shíliù',17:'shíqī',18:'shíbā',19:'shíjiǔ',
+      20:'èrshí',21:'èrshíyī',22:'èrshíèr',23:'èrshísān',24:'èrshísì',25:'èrshíwǔ',26:'èrshíliù',27:'èrshíqī',28:'èrshíbā',29:'èrshíjiǔ',
+      30:'sānshí',40:'sìshí',50:'wǔshí',60:'liùshí',70:'qīshí',80:'bāshí',90:'jiǔshí',
+      100:'yīBǎi',200:'èrbǎi',300:'sānbǎi',400:'sìbǎi',500:'wǔbǎi',600:'liùbǎi',700:'qībǎi',800:'bābǎi',900:'jiǔbǎi',
+      1000:'yīqiān'
+    },
+    words: {},
+    _build(){
+      const n=this.wordsNative, r=this.wordsRoman;
+      const digits_n=['零','一','二','三','四','五','六','七','八','九'];
+      const digits_r=['líng','yī','èr','sān','sì','wǔ','liù','qī','bā','jiǔ'];
+      for(let i=0;i<=1000;i++){
+        if(n[i]!==undefined){this.words[i]={native:n[i],roman:r[i]};continue;}
+        const c=Math.floor(i/100), rem=i%100, t=Math.floor(rem/10), u=rem%10;
+        let nat='', rom='';
+        if(c){nat+=digits_n[c]+'百';rom+=digits_r[c]+'bǎi';}
+        if(t){nat+=digits_n[t]+'十';rom+=digits_r[t]+'shí';}
+        if(u){nat+=digits_n[u];rom+=digits_r[u];}
+        if(nat) this.words[i]={native:nat,roman:rom};
+      }
+    }
+  }
+};
+
+// Build composite languages
+['fa','dari','zh'].forEach(k => LANGS[k]._build && LANGS[k]._build());
+
+// ═══════════════════════════════════════════════
+// HELPER: get word for a number in current lang
+// ═══════════════════════════════════════════════
+function getWord(n, langKey){
+  const L = LANGS[langKey];
+  if(!L) return String(n);
+  const entry = L.words[n];
+  if(entry === undefined) return String(n);
+  if(typeof entry === 'string') return entry;
+  if(entry && entry.native) return entry.native;
+  return String(n);
+}
+
+function getRoman(n, langKey){
+  const L = LANGS[langKey];
+  if(!L || !L.romanized) return null;
+  const entry = L.words[n];
+  if(!entry || typeof entry === 'string') return null;
+  return entry.roman || null;
+}
+
+function getOpWord(op, langKey){
+  const L = LANGS[langKey];
+  return L && L.ops ? (L.ops[op] || op) : op;
+}
+
+function getOpRoman(op, langKey){
+  const L = LANGS[langKey];
+  return L && L.opsRoman ? (L.opsRoman[op] || null) : null;
+}
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let state = {
+  lang: 'fr',
+  mode: 'calc',      // 'calc' | 'quiz1' | 'quiz2'
+  // Calc state
+  currentVal: 0,
+  pendingOp: null,
+  pendingVal: null,
+  justEvaled: false,
+  exprParts: [],     // for display
+  // Quiz state
+  qNum1: 0,
+  qNum2: 0,
+  qOp: '+',
+  qAnswer: 0,
+  qInput: [],        // pressed digits/ops
+  quizAnswered: false,
+  scoreCorrect: 0,
+  scoreWrong: 0,
+};
+
+// ═══════════════════════════════════════════════
+// UI ELEMENTS
+// ═══════════════════════════════════════════════
+const $langBar   = document.getElementById('lang-bar');
+const $modeCalc  = document.getElementById('mode-calc');
+const $modeQ1    = document.getElementById('mode-quiz1');
+const $modeQ2    = document.getElementById('mode-quiz2');
+const $exprLine  = document.getElementById('expr-line');
+const $mainDisp  = document.getElementById('main-display');
+const $feedback  = document.getElementById('feedback-line');
+const $quizArea  = document.getElementById('quiz-area');
+const $quizQ     = document.getElementById('quiz-question');
+const $quizHint  = document.getElementById('quiz-hint');
+const $quizInp   = document.getElementById('quiz-input-display');
+const $scoreBar  = document.getElementById('score-bar');
+const $scoreCor  = document.getElementById('score-correct');
+const $scoreWrg  = document.getElementById('score-wrong');
+const $nextBtn   = document.getElementById('next-btn');
+const $keypad    = document.getElementById('keypad');
+
+// ═══════════════════════════════════════════════
+// RENDER LANGUAGE BAR
+// ═══════════════════════════════════════════════
+function renderLangBar(){
+  $langBar.innerHTML = '';
+  Object.entries(LANGS).forEach(([key, L]) => {
+    const btn = document.createElement('button');
+    btn.className = 'lang-btn' + (key === state.lang ? ' active' : '');
+    btn.textContent = L.label;
+    btn.title = L.name;
+    btn.setAttribute('aria-label', L.name);
+    btn.addEventListener('click', () => { state.lang = key; onLangChange(); });
+    $langBar.appendChild(btn);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// RENDER KEYPAD
+// ═══════════════════════════════════════════════
+const OPS = ['+','−','×','÷'];
+const OP_SYMBOLS = { '+': '+', '−': '-', '×': '×', '÷': '÷' };
+const KEYS_LAYOUT = [
+  // row 1
+  { type:'digit', val:7 }, { type:'digit', val:8 }, { type:'digit', val:9 }, { type:'op', val:'+' },
+  // row 2
+  { type:'digit', val:4 }, { type:'digit', val:5 }, { type:'digit', val:6 }, { type:'op', val:'-' },
+  // row 3
+  { type:'digit', val:1 }, { type:'digit', val:2 }, { type:'digit', val:3 }, { type:'op', val:'×' },
+  // row 4
+  { type:'special', val:'C', label:'C' },
+  { type:'digit', val:0 },
+  { type:'special', val:'⌫', label:'⌫' },
+  { type:'op', val:'÷' },
+  // row 5
+  { type:'special', val:'00', label:'00', span2:false },
+  { type:'special', val:'000', label:'000', span2:false },
+  { type:'special', val:' ', label:' ' },
+  { type:'equals', val:'=', label:'=' },
+];
+
+function renderKeypad(){
+  $keypad.innerHTML = '';
+  KEYS_LAYOUT.forEach(k => {
+    const el = document.createElement('div');
+    el.setAttribute('role','button');
+    el.setAttribute('tabindex','0');
+
+    if(k.type === 'digit'){
+      el.className = 'key';
+      const numEl = document.createElement('div');
+      numEl.className = 'key-number';
+      numEl.textContent = k.val;
+
+      const wordEl = document.createElement('div');
+      wordEl.className = 'key-word';
+      wordEl.textContent = getWord(k.val, state.lang);
+
+      el.appendChild(numEl);
+      el.appendChild(wordEl);
+
+      const roman = getRoman(k.val, state.lang);
+      if(roman){
+        const romEl = document.createElement('div');
+        romEl.className = 'key-romanized';
+        romEl.textContent = roman;
+        el.appendChild(romEl);
+      }
+      el.setAttribute('aria-label', `${k.val} — ${getWord(k.val, state.lang)}`);
+      el.addEventListener('click', (e) => { ripple(el, e); handleDigit(k.val); });
+
+    } else if(k.type === 'op'){
+      el.className = 'key op';
+      const opSym = k.val;
+      const realOp = opSym === '−' ? '-' : opSym;
+
+      const numEl = document.createElement('div');
+      numEl.className = 'key-number';
+      numEl.textContent = opSym;
+
+      const wordEl = document.createElement('div');
+      wordEl.className = 'key-word';
+      wordEl.textContent = getOpWord(opSym === '−' ? '-' : opSym, state.lang);
+
+      el.appendChild(numEl);
+      el.appendChild(wordEl);
+
+      const opRoman = getOpRoman(opSym === '−' ? '-' : opSym, state.lang);
+      if(opRoman){
+        const romEl = document.createElement('div');
+        romEl.className = 'key-romanized';
+        romEl.textContent = opRoman;
+        el.appendChild(romEl);
+      }
+      el.setAttribute('aria-label', getOpWord(realOp, state.lang));
+      el.addEventListener('click', (e) => { ripple(el, e); handleOp(realOp); });
+
+    } else if(k.type === 'special'){
+      el.className = 'key special';
+      const wordEl = document.createElement('div');
+      wordEl.className = 'key-word';
+      wordEl.textContent = k.label;
+      el.appendChild(wordEl);
+      el.addEventListener('click', (e) => { ripple(el, e); handleSpecial(k.val); });
+
+    } else if(k.type === 'equals'){
+      el.className = 'key equals';
+      const wordEl = document.createElement('div');
+      wordEl.className = 'key-word';
+      wordEl.textContent = '=';
+      el.appendChild(wordEl);
+      el.addEventListener('click', (e) => { ripple(el, e); handleEquals(); });
+    }
+
+    el.addEventListener('keydown', (e) => { if(e.key==='Enter'||e.key===' ') el.click(); });
+    $keypad.appendChild(el);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// CALCULATOR LOGIC
+// ═══════════════════════════════════════════════
+function handleDigit(d){
+  if(state.mode !== 'calc'){ handleQuizInput(d); return; }
+  if(state.justEvaled){ state.currentVal = 0; state.justEvaled = false; state.exprParts = []; }
+  // append digit
+  const cur = String(state.currentVal);
+  const next = cur === '0' ? String(d) : cur + String(d);
+  if(parseInt(next) > 999999) return;
+  state.currentVal = parseInt(next);
+  updateCalcDisplay();
+}
+
+function handleOp(op){
+  if(state.mode !== 'calc'){ handleQuizOp(op); return; }
+  if(state.pendingOp && !state.justEvaled){
+    evalCalc();
+  }
+  state.pendingVal = state.currentVal;
+  state.pendingOp = op;
+  state.justEvaled = false;
+  state.exprParts = [state.currentVal, op];
+  state.currentVal = 0;
+  updateCalcDisplay();
+}
+
+function handleEquals(){
+  if(state.mode !== 'calc'){ checkQuizAnswer(); return; }
+  if(state.pendingOp === null) return;
+  evalCalc(true);
+}
+
+function evalCalc(final=false){
+  const a = state.pendingVal, b = state.currentVal, op = state.pendingOp;
+  let result;
+  switch(op){
+    case '+': result = a + b; break;
+    case '-': result = a - b; break;
+    case '×': result = a * b; break;
+    case '÷': result = b === 0 ? null : Math.round((a / b)*100)/100; break;
+    default: result = b;
+  }
+  if(result === null){ showFeedback('Division par zéro !','wrong'); return; }
+  if(!Number.isInteger(result) || result < 0 || result > 1000){
+    // show numeric result for out-of-range
+    state.exprParts = [a, op, b];
+    state.currentVal = result;
+    state.pendingOp = null; state.pendingVal = null; state.justEvaled = true;
+    updateCalcDisplay(true, false);
+    return;
+  }
+  state.exprParts = [a, op, b];
+  state.currentVal = result;
+  state.pendingOp = null; state.pendingVal = null; state.justEvaled = true;
+  updateCalcDisplay(true, true);
+}
+
+function handleSpecial(v){
+  if(state.mode !== 'calc'){
+    if(v === 'C') resetQuizInput();
+    if(v === '⌫') backspaceQuiz();
+    return;
+  }
+  if(v === 'C'){ resetCalc(); }
+  else if(v === '⌫'){
+    const s = String(state.currentVal);
+    state.currentVal = s.length <= 1 ? 0 : parseInt(s.slice(0,-1));
+    updateCalcDisplay();
+  } else if(v === '00'){
+    handleDigit(0); handleDigit(0);
+  } else if(v === '000'){
+    handleDigit(0); handleDigit(0); handleDigit(0);
+  }
+}
+
+function resetCalc(){
+  state.currentVal=0; state.pendingOp=null; state.pendingVal=null;
+  state.justEvaled=false; state.exprParts=[];
+  $feedback.textContent=''; $feedback.className='';
+  updateCalcDisplay();
+}
+
+function updateCalcDisplay(showResult=false, inRange=true){
+  const L = state.lang;
+  let expr = '';
+  if(state.exprParts.length >= 2){
+    const a = state.exprParts[0];
+    const op = state.exprParts[1];
+    const b = state.exprParts.length > 2 ? state.exprParts[2] : null;
+    const wordA = a >= 0 && a <= 1000 ? getWord(a, L) : String(a);
+    const opW = getOpWord(op, L);
+    const opR = getRoman ? (LANGS[L].opsRoman ? LANGS[L].opsRoman[op]||'' : '') : '';
+    expr = wordA + ' ' + opW + (opR ? ' ('+opR+')' : '');
+    if(b !== null){
+      const wordB = b >= 0 && b <= 1000 ? getWord(b, L) : String(b);
+      expr += ' ' + wordB;
+    }
+    if(showResult) expr += ' =';
+  }
+  $exprLine.textContent = expr;
+
+  const n = state.currentVal;
+  if(Number.isInteger(n) && n >= 0 && n <= 1000 && inRange){
+    $mainDisp.textContent = getWord(n, L);
+    const rom = getRoman(n, L);
+    if(rom && showResult){
+      $mainDisp.textContent += ' (' + rom + ')';
+    }
+  } else {
+    $mainDisp.textContent = String(n);
+  }
+  $mainDisp.classList.add('fade-in');
+  setTimeout(()=>$mainDisp.classList.remove('fade-in'), 300);
+}
+
+// ═══════════════════════════════════════════════
+// QUIZ LOGIC
+// ═══════════════════════════════════════════════
+const QUIZ_OPS = ['+','-','×','÷'];
+
+function generateQuiz(){
+  state.quizAnswered = false;
+  $feedback.textContent=''; $feedback.className='';
+  state.qInput = [];
+  updateQuizInput();
+
+  let a, b, op, ans;
+  let attempts = 0;
+  do {
+    op = QUIZ_OPS[Math.floor(Math.random()*QUIZ_OPS.length)];
+    if(op === '+'){
+      a = rand(0,50); b = rand(0,50); ans = a+b;
+    } else if(op === '-'){
+      a = rand(1,50); b = rand(0,a); ans = a-b;
+    } else if(op === '×'){
+      a = rand(0,10); b = rand(0,10); ans = a*b;
+    } else {
+      b = rand(1,10); a = b*rand(1,10); ans = a/b;
+    }
+    attempts++;
+  } while((!LANGS[state.lang].words[ans] && attempts < 50) || ans > 100);
+
+  state.qNum1=a; state.qNum2=b; state.qOp=op; state.qAnswer=ans;
+
+  const L = state.lang;
+  if(state.mode === 'quiz1'){
+    // show numeric expression, answer in words
+    const opSym = op==='×'?'×':op==='÷'?'÷':op;
+    $quizQ.textContent = `${a} ${opSym} ${b} = ?`;
+    $quizHint.textContent = `Donnez la réponse en ${LANGS[L].name}`;
+  } else {
+    // show expression in words
+    const wA = getWord(a, L), wB = getWord(b, L), wOp = getOpWord(op, L);
+    const rA = getRoman(a, L), rB = getRoman(b, L), rOp = getOpRoman(op, L);
+    let q = wA + (rA?' ('+rA+')':'') + ' ' + wOp + (rOp?' ('+rOp+')':'') + ' ' + wB + (rB?' ('+rB+')':'') + ' = ?';
+    $quizQ.textContent = q;
+    $quizHint.textContent = `Donnez la réponse en ${LANGS[L].name}`;
+  }
+}
+
+function handleQuizInput(d){
+  if(state.quizAnswered) return;
+  // build a numeric answer
+  state.qInput.push(d);
+  updateQuizInput();
+}
+
+function handleQuizOp(op){ /* ignore operators in quiz */ }
+
+function backspaceQuiz(){
+  if(state.qInput.length) state.qInput.pop();
+  updateQuizInput();
+}
+
+function resetQuizInput(){
+  state.qInput = [];
+  updateQuizInput();
+}
+
+function updateQuizInput(){
+  const L = state.lang;
+  if(state.qInput.length === 0){
+    $quizInp.textContent = '…';
+    return;
+  }
+  const n = parseInt(state.qInput.join(''));
+  if(!isNaN(n) && n >= 0 && n <= 1000 && LANGS[L].words[n] !== undefined){
+    const w = getWord(n, L);
+    const r = getRoman(n, L);
+    $quizInp.textContent = w + (r ? ' (' + r + ')' : '');
+  } else {
+    $quizInp.textContent = state.qInput.join('') || '…';
+  }
+}
+
+function checkQuizAnswer(){
+  if(state.quizAnswered) return;
+  if(state.qInput.length === 0){ showFeedback('Entrez une réponse !','wrong'); return; }
+  const given = parseInt(state.qInput.join(''));
+  if(isNaN(given)){ showFeedback('Réponse invalide','wrong'); return; }
+
+  state.quizAnswered = true;
+  if(given === state.qAnswer){
+    state.scoreCorrect++;
+    const w = getWord(state.qAnswer, state.lang);
+    const r = getRoman(state.qAnswer, state.lang);
+    showFeedback('✓ Correct ! ' + state.qAnswer + ' = ' + w + (r?' ('+r+')':''), 'correct');
+  } else {
+    state.scoreWrong++;
+    const w = getWord(state.qAnswer, state.lang);
+    const r = getRoman(state.qAnswer, state.lang);
+    showFeedback('✗ ' + state.qAnswer + ' = ' + w + (r?' ('+r+')':''), 'wrong');
+    $quizQ.classList.add('shake');
+    setTimeout(()=>$quizQ.classList.remove('shake'), 400);
+  }
+  $scoreCor.textContent = state.scoreCorrect;
+  $scoreWrg.textContent = state.scoreWrong;
+  updateCalcDisplay(); // update main display with answer
+}
+
+// ═══════════════════════════════════════════════
+// MODE SWITCHING
+// ═══════════════════════════════════════════════
+function setMode(m){
+  state.mode = m;
+  [$modeCalc,$modeQ1,$modeQ2].forEach(b => b.classList.remove('active'));
+  if(m==='calc'){
+    $modeCalc.classList.add('active');
+    $quizArea.classList.remove('visible');
+    $scoreBar.classList.remove('visible');
+    $exprLine.style.display = '';
+    resetCalc();
+  } else {
+    (m==='quiz1'?$modeQ1:$modeQ2).classList.add('active');
+    $quizArea.classList.add('visible');
+    $scoreBar.classList.add('visible');
+    $exprLine.style.display = 'none';
+    $mainDisp.textContent = '';
+    generateQuiz();
+  }
+}
+
+function onLangChange(){
+  renderLangBar();
+  renderKeypad();
+  if(state.mode === 'calc') updateCalcDisplay();
+  else generateQuiz();
+}
+
+// ═══════════════════════════════════════════════
+// FEEDBACK
+// ═══════════════════════════════════════════════
+function showFeedback(msg, type){
+  $feedback.textContent = msg;
+  $feedback.className = type;
+}
+
+// ═══════════════════════════════════════════════
+// RIPPLE EFFECT
+// ═══════════════════════════════════════════════
+function ripple(el, e){
+  const r = el.getBoundingClientRect();
+  const d = document.createElement('div');
+  d.className = 'ripple-el';
+  d.style.left = (e.clientX - r.left - 20) + 'px';
+  d.style.top  = (e.clientY - r.top - 20) + 'px';
+  el.appendChild(d);
+  setTimeout(()=>d.remove(), 420);
+  el.classList.add('pressed');
+  setTimeout(()=>el.classList.remove('pressed'), 150);
+}
+
+// ═══════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════
+function rand(min, max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+// ═══════════════════════════════════════════════
+// KEYBOARD SUPPORT
+// ═══════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if(e.key >= '0' && e.key <= '9') handleDigit(parseInt(e.key));
+  else if(e.key === '+') handleOp('+');
+  else if(e.key === '-') handleOp('-');
+  else if(e.key === '*') handleOp('×');
+  else if(e.key === '/') { e.preventDefault(); handleOp('÷'); }
+  else if(e.key === 'Enter' || e.key === '=') handleEquals();
+  else if(e.key === 'Backspace') handleSpecial('⌫');
+  else if(e.key === 'Escape') handleSpecial('C');
+});
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+$modeCalc.addEventListener('click', () => setMode('calc'));
+$modeQ1.addEventListener('click',   () => setMode('quiz1'));
+$modeQ2.addEventListener('click',   () => setMode('quiz2'));
+$nextBtn.addEventListener('click',  () => generateQuiz());
+
+renderLangBar();
+renderKeypad();
+updateCalcDisplay();
+
+// Register SW
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
